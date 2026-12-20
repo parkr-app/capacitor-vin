@@ -4,9 +4,11 @@ import android.Manifest
 import android.graphics.Color
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import app.parkr.vin.DEFAULT_THROTTLE
 import app.parkr.vin.Vin
 import app.parkr.vin.VinCameraView
 import app.parkr.vin.VinError
+import app.parkr.vin.VinOverlayStyle
 import app.parkr.vin.toMap
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -17,6 +19,7 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import java.io.File
 import java.util.concurrent.Executors
 import org.json.JSONObject
 
@@ -27,6 +30,11 @@ import org.json.JSONObject
 class VinPlugin : Plugin() {
   private val executor = Executors.newSingleThreadExecutor()
   private var camera: VinCameraView? = null
+
+  override fun load() {
+    Vin.framework = "capacitor"
+    Vin.init(context)
+  }
 
   @PluginMethod
   fun isValid(call: PluginCall) {
@@ -67,7 +75,7 @@ class VinPlugin : Plugin() {
         ?: return@runOnUiThread call.reject("No web view to attach the camera to", VinError.Code.CAMERA.value)
       val view = camera ?: VinCameraView(context).also { cam ->
         cam.onVin = { notifyListeners("vin", JSObject.fromJSONObject(JSONObject(it.toMap()))) }
-        cam.onError = { notifyListeners("error", JSObject().put("code", it.code.value).put("message", it.message)) }
+        cam.onError = { notifyListeners("error", JSObject().put("code", it.code.value).put("message", it.message ?: "")) }
       }
       if (view.parent == null) {
         container.addView(
@@ -78,8 +86,7 @@ class VinPlugin : Plugin() {
         webView.setBackgroundColor(Color.TRANSPARENT)
       }
       camera = view
-      apply(call, view)
-      view.isActive = true
+      apply(call, starting = true)
       call.resolve()
     }
   }
@@ -87,8 +94,8 @@ class VinPlugin : Plugin() {
   @PluginMethod
   fun updateCamera(call: PluginCall) {
     activity.runOnUiThread {
-      val view = camera ?: return@runOnUiThread call.reject("The camera is not started", VinError.Code.CAMERA.value)
-      apply(call, view)
+      if (camera == null) return@runOnUiThread call.reject("The camera is not started", VinError.Code.CAMERA.value)
+      apply(call, starting = false)
       call.resolve()
     }
   }
@@ -106,21 +113,59 @@ class VinPlugin : Plugin() {
   }
 
   @PluginMethod
-  fun requestCameraPermission(call: PluginCall) {
-    if (getPermissionState("camera") == PermissionState.GRANTED) {
-      return call.resolve(JSObject().put("granted", true))
-    }
+  fun setTelemetryEnabled(call: PluginCall) {
+    Vin.setTelemetryEnabled(call.getBoolean("enabled", true) ?: true)
+    call.resolve()
+  }
+
+  @PluginMethod
+  override fun requestPermissions(call: PluginCall) {
+    if (getPermissionState("camera") == PermissionState.GRANTED) return checkPermissions(call)
     requestPermissionForAlias("camera", call, "cameraPermissionCallback")
   }
 
   @PermissionCallback
-  private fun cameraPermissionCallback(call: PluginCall) {
-    call.resolve(JSObject().put("granted", getPermissionState("camera") == PermissionState.GRANTED))
+  private fun cameraPermissionCallback(call: PluginCall) = checkPermissions(call)
+
+  private fun apply(call: PluginCall, starting: Boolean) {
+    val view = camera ?: return
+    val data = call.data
+    call.getObject("frame")?.let { frame ->
+      val density = context.resources.displayMetrics.density
+      val webView = bridge.webView
+      view.layoutParams = view.layoutParams.apply {
+        width = (frame.getDouble("width") * density).toInt()
+        height = (frame.getDouble("height") * density).toInt()
+      }
+      view.x = webView.x + (frame.getDouble("x") * density).toFloat()
+      view.y = webView.y + (frame.getDouble("y") * density).toFloat()
+    }
+    if (data.has("torch")) view.torch = data.getBoolean("torch")
+    if (data.has("zoom")) view.zoom = data.getDouble("zoom")
+    if (data.has("throttle")) view.throttle = data.optLong("throttle", DEFAULT_THROTTLE)
+    if (data.has("showOverlay")) view.showOverlay = data.getBoolean("showOverlay")
+    if (data.has("overlayStyle")) view.overlayStyle = call.getObject("overlayStyle")?.let(::overlayStyle) ?: VinOverlayStyle()
+    if (data.has("region")) view.region = call.getObject("region")?.let(::rect)
+    if (data.has("showRegion")) view.showRegion = data.getBoolean("showRegion")
+    if (data.has("showFps")) view.showFps = data.getBoolean("showFps")
+    if (data.has("mockImage")) view.mockImage = call.getString("mockImage")?.let(::resolveAsset)
+    if (data.has("scansBarcodes")) view.scansBarcodes = data.getBoolean("scansBarcodes")
+    if (data.has("scansText")) view.scansText = data.getBoolean("scansText")
+    if (data.has("isActive")) view.isActive = data.getBoolean("isActive") else if (starting) view.isActive = true
   }
 
-  private fun apply(call: PluginCall, view: VinCameraView) {
-    call.getBoolean("torch")?.let { view.torch = it }
-    call.getBoolean("scansBarcodes")?.let { view.scansBarcodes = it }
-    call.getBoolean("scansText")?.let { view.scansText = it }
+  private fun resolveAsset(path: String): String {
+    if (path.startsWith("/") || path.contains("://")) return path
+    val target = File(context.cacheDir, "vin-assets/$path")
+    if (!target.exists()) {
+      target.parentFile?.mkdirs()
+      context.assets.open("public/$path").use { input -> target.outputStream().use { input.copyTo(it) } }
+    }
+    return target.absolutePath
+  }
+
+  override fun handleOnDestroy() {
+    camera?.isActive = false
+    executor.shutdown()
   }
 }

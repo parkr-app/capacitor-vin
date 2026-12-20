@@ -1,6 +1,6 @@
 import { WebPlugin } from '@capacitor/core';
 
-import type { VinInfo, VinPlugin, VinResult } from './definitions';
+import type { PermissionStatus, VinInfo, VinPlugin, VinResult } from './definitions';
 
 export class VinWeb extends WebPlugin implements VinPlugin {
   private unsupported(): never {
@@ -35,7 +35,15 @@ export class VinWeb extends WebPlugin implements VinPlugin {
     this.unsupported();
   }
 
-  async requestCameraPermission(): Promise<{ granted: boolean }> {
+  async setTelemetryEnabled(): Promise<void> {
+    this.unsupported();
+  }
+
+  async checkPermissions(): Promise<PermissionStatus> {
+    this.unsupported();
+  }
+
+  async requestPermissions(): Promise<PermissionStatus> {
     this.unsupported();
   }
 }

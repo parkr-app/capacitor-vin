@@ -26,7 +26,6 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          # Node 24 ships npm 11, which trusted publishing requires (>= 11.5.1)
           node-version: 24
       - run: npm install --no-audit --no-fund
 
@@ -41,7 +40,6 @@ jobs:
           fi
 
 
-      # prepublishOnly fetches VinKit from the vin-ios release and builds dist/
       - name: Publish
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
@@ -49,7 +47,6 @@ jobs:
           version=$(node -p "require('./package.json').version")
           args=()
           case "$version" in *-*) args+=(--tag next) ;; esac
-          # npm publish --dry-run fails once the version is on npm, so a dry run only packs.
           if [ "$DRY_RUN" = "true" ]; then
             npm run fetch-binaries && npm run build && npm pack --dry-run
           else

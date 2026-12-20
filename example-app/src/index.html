@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>VIN Capacitor</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; color: #fff; font: 16px -apple-system, system-ui, sans-serif; }
+      #camera { position: fixed; inset: 0; }
+      #controls { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; display: flex; flex-direction: column; gap: 10px; z-index: 1; }
+      #controls button { width: 52px; height: 52px; border: 0; border-radius: 26px; background: rgba(28, 28, 30, 0.8); color: #fff; font: 600 15px -apple-system, system-ui, sans-serif; }
+      #controls button.on { background: #ffd60a; color: #000; }
+      #result { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); padding: 16px; border-radius: 16px; background: rgba(28, 28, 30, 0.95); z-index: 1; }
+      #result.hint { background: transparent; text-align: center; text-shadow: 0 0 4px #000; }
+      #vin { color: #ffd60a; font: 700 22px ui-monospace, Menlo, monospace; margin: 6px 0 8px; }
+      .row { display: flex; justify-content: space-between; padding: 2px 0; }
+      .row span:first-child, #source { color: rgba(255, 255, 255, 0.6); }
+      #again { width: 100%; margin-top: 12px; padding: 12px; border: 0; border-radius: 12px; background: #ffd60a; color: #000; font: 600 16px -apple-system, system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="camera"></div>
+    <div id="controls"></div>
+    <div id="result" class="hint">Point at a VIN label or barcode</div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

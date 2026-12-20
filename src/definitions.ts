@@ -1,6 +1,18 @@
-import type { PluginListenerHandle } from '@capacitor/core';
+import type { PermissionState, PluginListenerHandle } from '@capacitor/core';
 
 export type VinSource = 'barcode' | 'text';
+
+export interface BoundingBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface FrameInfo {
+  frameWidth: number;
+  frameHeight: number;
+}
 
 export interface VinInfo {
   vin: string;
@@ -20,22 +32,55 @@ export interface VinInfo {
   checksumRequired: boolean;
 }
 
-export interface VinResult {
+export interface VinResult extends Partial<FrameInfo> {
   vin: string;
   source: VinSource;
   checksumValid: boolean;
   info: VinInfo;
+  box?: BoundingBox;
+}
+
+export interface VinOverlayStyle {
+  boxColor?: string;
+  boxBorderWidth?: number;
+  boxCornerRadius?: number;
+  labelBackgroundColor?: string;
+  labelTextColor?: string;
+  labelFontSize?: number;
+  showLabel?: boolean;
 }
 
 export interface CameraOptions {
+  isActive?: boolean;
   torch?: boolean;
+  zoom?: number;
+  throttle?: number;
+  showOverlay?: boolean;
+  overlayStyle?: VinOverlayStyle;
+  region?: BoundingBox | null;
+  showRegion?: boolean;
+  showFps?: boolean;
+  mockImage?: string;
   scansBarcodes?: boolean;
   scansText?: boolean;
 }
 
+export interface CameraFrame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type VinErrorCode = 'ERR_LICENSE_REQUIRED' | 'ERR_CAMERA' | 'ERR_FILE' | 'ERR_DATA';
+
 export interface VinError {
-  code: string;
+  code: VinErrorCode;
   message: string;
+}
+
+export interface PermissionStatus {
+  camera: PermissionState;
 }
 
 export interface VinPlugin {
@@ -43,10 +88,12 @@ export interface VinPlugin {
   decode(options: { vin: string }): Promise<{ info: VinInfo | null }>;
   findInText(options: { text: string }): Promise<{ vins: string[] }>;
   scanImage(options: { path: string }): Promise<{ results: VinResult[] }>;
-  startCamera(options?: CameraOptions): Promise<void>;
-  updateCamera(options: CameraOptions): Promise<void>;
+  startCamera(options?: CameraOptions & { frame?: CameraFrame }): Promise<void>;
+  updateCamera(options: CameraOptions & { frame?: CameraFrame }): Promise<void>;
   stopCamera(): Promise<void>;
-  requestCameraPermission(): Promise<{ granted: boolean }>;
+  setTelemetryEnabled(options: { enabled: boolean }): Promise<void>;
+  checkPermissions(): Promise<PermissionStatus>;
+  requestPermissions(): Promise<PermissionStatus>;
   addListener(eventName: 'vin', listener: (result: VinResult) => void): Promise<PluginListenerHandle>;
   addListener(eventName: 'error', listener: (error: VinError) => void): Promise<PluginListenerHandle>;
   removeAllListeners(): Promise<void>;

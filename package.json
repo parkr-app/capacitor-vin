@@ -13,7 +13,9 @@
     "ios/Sources",
     "CapacitorVin.podspec",
     "THIRD_PARTY_NOTICES.md",
-    "ios/Frameworks"
+    "ios/Frameworks",
+    "Package.swift",
+    "SDK-LICENSE.md"
   ],
   "author": "Bileier AS <post@parkr.app>",
   "license": "MIT",

@@ -5,27 +5,61 @@ On-device VIN scanner and decoder for Capacitor and Ionic. Reads VINs from print
 > Private preview. Not published to npm yet.
 
 ```ts
-import { Vin } from 'capacitor-vin';
+import { Vin, toViewRect } from 'capacitor-vin';
 
-await Vin.requestCameraPermission();
+const { camera } = await Vin.requestPermissions();
 await Vin.addListener('vin', ({ vin, info }) => console.log(vin, info.make, info.modelYears));
-await Vin.startCamera();
+await Vin.startCamera({ zoom: 2, showFps: true });
 
 const { info } = await Vin.decode({ vin: 'WVWZZZ1KZ8W123456' });
 ```
 
-`startCamera` puts the camera behind a transparent web view. Make the page background transparent to see it, and call `stopCamera` when done.
+`startCamera` puts the camera behind a transparent web view, filling it, or at `frame` (CSS pixels, for example from `element.getBoundingClientRect()`). Make the page background transparent to see it, and call `stopCamera` when done.
 
 | Method | What |
 | --- | --- |
-| `startCamera`, `updateCamera`, `stopCamera` | Camera behind the web view. Options: `torch`, `scansBarcodes`, `scansText`. Emits `vin` once per confirmed VIN, and `error` |
-| `scanImage({ path })` | VINs in a photo |
+| `startCamera`, `updateCamera`, `stopCamera` | Camera behind the web view. Options: `frame`, `isActive`, `torch`, `zoom`, `throttle` (minimum milliseconds between scanned frames, 100 by default), `showOverlay`, `overlayStyle` (colours as `#RRGGBB` or `#RRGGBBAA`, widths, font size), `region` (scan only inside `{ x, y, width, height }`, fractions of the view) and `showRegion` (dim outside it), `showFps`, `mockImage` (a file path or a path in the web assets, scanned instead of the camera, for simulators), `scansBarcodes`, `scansText`. Emits `vin` once per confirmed VIN, and `error` |
+| `scanImage({ path })` | VINs in a photo (PRO) |
 | `decode({ vin })` | Offline decoding: region, country, make, manufacturer, vehicle type, model years, plant, serial, check digit |
 | `isValid({ vin })` | 17 valid characters, with a valid check digit where one is required |
 | `findInText({ text })` | VINs in any text |
+| `checkPermissions()`, `requestPermissions()` | `{ camera: 'granted' \| 'denied' \| 'prompt' }` |
+| `setTelemetryEnabled({ enabled })` | Turns runtime telemetry on or off |
+| `toViewRect(box, frame, view)` | Maps a result's `box` to view coordinates: `toViewRect(result.box, result, { width, height })` |
+
+Camera results carry `box` (where the VIN was, as fractions of the upright frame), `frameWidth` and `frameHeight`. Errors have a `code`: `ERR_CAMERA`, `ERR_FILE`, `ERR_DATA` or `ERR_LICENSE_REQUIRED`.
 
 iOS needs `NSCameraUsageDescription` in `Info.plist`.
 
+## Licensing
+
+| | Development builds | Release builds without a key | Release builds with a key |
+| --- | --- | --- | --- |
+| Live scanning, VIN results, offline decoding, default overlay | ✓ | ✓ | ✓ |
+| PRO features: photos, zoom, torch, overlay style, scan area, hiding the overlay or dimming, custom throttle | ✓ | Off | ✓ |
+
+Development builds are debug builds, simulators and emulators, TestFlight and ad-hoc builds. Without a key, release builds fall back quietly and never crash: default settings are used, torch and zoom stay off, the camera shows "VIN: functionality is limited", and `scanImage` rejects with `ERR_LICENSE_REQUIRED`.
+
+Get a key at [vin.parkr.app](https://vin.parkr.app). A key is bound to your app ids and works on every platform and framework. Add it as `VinLicenseKey` (String) in `ios/App/App/Info.plist`, and in `android/app/src/main/AndroidManifest.xml` inside `<application>`:
+
+```xml
+<meta-data android:name="app.parkr.vin.LICENSE_KEY" android:value="eyJ2Ijox..." />
+```
+
+The plugin code in this repository is MIT licensed. The bundled VinKit native SDK is licensed under the [Parkr VIN SDK License Agreement](SDK-LICENSE.md).
+
+## Telemetry
+
+The SDK sends at most one small anonymous report a day per device to `vin.parkr.app`: app id and version, platform, OS and SDK versions, build type, license state and the names of disabled PRO features. It never contains device or user identifiers, images or VINs. Turn it off with `setTelemetryEnabled(false)`, `VinTelemetryEnabled` (Boolean) in `Info.plist` or the `app.parkr.vin.TELEMETRY_ENABLED` manifest entry.
+
+## Example
+
+[`example-app/`](example-app) scans live with zoom, torch and a restricted scan area, and shows the decoded VIN. Simulators and emulators scan a bundled photo instead of the camera.
+
+```sh
+cd example-app && npm install && npm run ios
+```
+
 ## Development
 
-Build the core from source with `export VIN_CORE_DIR=$HOME/Documents/GitHub/vin-core/core`. On iOS add `pod 'VinKit', :path => "#{ENV['VIN_CORE_DIR']}/ios"` to the app's Podfile.
+`scripts/fetch-binaries.sh` downloads `VinKit.xcframework` for the version in `package.json` into `ios/Frameworks`; before the first release, copy it from a `vin-core` build (`core/dist/ios`) instead. To build the Android core from source, set `VIN_CORE_DIR` to a `vin-core/core` checkout.

@@ -15,11 +15,17 @@ public class VinPlugin: CAPPlugin, CAPBridgedPlugin {
     CAPPluginMethod(name: "startCamera", returnType: CAPPluginReturnPromise),
     CAPPluginMethod(name: "updateCamera", returnType: CAPPluginReturnPromise),
     CAPPluginMethod(name: "stopCamera", returnType: CAPPluginReturnPromise),
-    CAPPluginMethod(name: "requestCameraPermission", returnType: CAPPluginReturnPromise),
+    CAPPluginMethod(name: "setTelemetryEnabled", returnType: CAPPluginReturnPromise),
+    CAPPluginMethod(name: "checkPermissions", returnType: CAPPluginReturnPromise),
+    CAPPluginMethod(name: "requestPermissions", returnType: CAPPluginReturnPromise),
   ]
 
   private let queue = DispatchQueue(label: "app.parkr.vin.capacitor", qos: .userInitiated)
   private var camera: VinCameraView?
+
+  override public func load() {
+    Vin.framework = "capacitor"
+  }
 
   @objc func isValid(_ call: CAPPluginCall) {
     call.resolve(["valid": Vin.isValid(call.getString("vin") ?? "")])
@@ -53,27 +59,33 @@ public class VinPlugin: CAPPlugin, CAPBridgedPlugin {
       guard let webView = self.bridge?.webView, let container = webView.superview else {
         return call.reject("No web view to attach the camera to", VinError.Code.camera.rawValue)
       }
-      let camera = self.camera ?? VinCameraView(frame: container.bounds)
-      camera.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-      camera.onVin = { [weak self] in self?.notifyListeners("vin", data: $0.dictionary) }
-      camera.onError = { [weak self] in self?.notifyListeners("error", data: ["code": $0.code.rawValue, "message": $0.message]) }
+      let camera = self.camera ?? self.makeCamera(frame: container.bounds)
       if camera.superview == nil {
+        camera.frame = container.bounds
+        camera.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         container.insertSubview(camera, belowSubview: webView)
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
       }
       self.camera = camera
-      self.apply(call, to: camera)
-      camera.isActive = true
+      self.apply(call, starting: true)
       call.resolve()
     }
   }
 
+  private func makeCamera(frame: CGRect) -> VinCameraView {
+    let camera = VinCameraView(frame: frame)
+    camera.clipsToBounds = true
+    camera.onVin = { [weak self] in self?.notifyListeners("vin", data: $0.dictionary) }
+    camera.onError = { [weak self] in self?.notifyListeners("error", data: ["code": $0.code.rawValue, "message": $0.message]) }
+    return camera
+  }
+
   @objc func updateCamera(_ call: CAPPluginCall) {
     DispatchQueue.main.async {
-      guard let camera = self.camera else { return call.reject("The camera is not started", VinError.Code.camera.rawValue) }
-      self.apply(call, to: camera)
+      guard self.camera != nil else { return call.reject("The camera is not started", VinError.Code.camera.rawValue) }
+      self.apply(call, starting: false)
       call.resolve()
     }
   }
@@ -87,15 +99,58 @@ public class VinPlugin: CAPPlugin, CAPBridgedPlugin {
     }
   }
 
-  @objc func requestCameraPermission(_ call: CAPPluginCall) {
-    AVCaptureDevice.requestAccess(for: .video) { granted in
-      call.resolve(["granted": granted])
+  @objc func setTelemetryEnabled(_ call: CAPPluginCall) {
+    Vin.setTelemetryEnabled(call.getBool("enabled") ?? true)
+    call.resolve()
+  }
+
+  @objc override public func checkPermissions(_ call: CAPPluginCall) {
+    call.resolve(["camera": permissionState()])
+  }
+
+  @objc override public func requestPermissions(_ call: CAPPluginCall) {
+    AVCaptureDevice.requestAccess(for: .video) { _ in
+      call.resolve(["camera": self.permissionState()])
     }
   }
 
-  private func apply(_ call: CAPPluginCall, to camera: VinCameraView) {
-    if let torch = call.getBool("torch") { camera.torch = torch }
-    if let barcodes = call.getBool("scansBarcodes") { camera.scansBarcodes = barcodes }
-    if let text = call.getBool("scansText") { camera.scansText = text }
+  private func permissionState() -> String {
+    switch AVCaptureDevice.authorizationStatus(for: .video) {
+    case .authorized: return "granted"
+    case .notDetermined: return "prompt"
+    default: return "denied"
+    }
+  }
+
+  private func apply(_ call: CAPPluginCall, starting: Bool) {
+    guard let camera, let webView = bridge?.webView else { return }
+    if let frame = call.getObject("frame") {
+      camera.autoresizingMask = []
+      camera.frame = webView.convert(rect(frame), to: camera.superview)
+    }
+    let options = call.options ?? [:]
+    func has(_ key: String) -> Bool { options[key] != nil }
+    if has("torch") { camera.torch = call.getBool("torch") ?? false }
+    if has("zoom") { camera.zoom = call.getDouble("zoom") ?? 1 }
+    if has("throttle") { camera.throttle = call.getDouble("throttle") ?? VinCameraView.defaultThrottle }
+    if has("showOverlay") { camera.showOverlay = call.getBool("showOverlay") ?? true }
+    if has("overlayStyle") { camera.overlayStyle = call.getObject("overlayStyle").map(overlayStyle) ?? VinOverlayStyle() }
+    if has("region") { camera.region = call.getObject("region").map(rect) }
+    if has("showRegion") { camera.showRegion = call.getBool("showRegion") ?? true }
+    if has("showFps") { camera.showFps = call.getBool("showFps") ?? false }
+    if has("mockImage") { camera.mockImage = call.getString("mockImage").map(resolveAsset) }
+    if has("scansBarcodes") { camera.scansBarcodes = call.getBool("scansBarcodes") ?? true }
+    if has("scansText") { camera.scansText = call.getBool("scansText") ?? true }
+    if has("isActive") {
+      camera.isActive = call.getBool("isActive") ?? true
+    } else if starting {
+      camera.isActive = true
+    }
+  }
+
+  private func resolveAsset(_ path: String) -> String {
+    if path.hasPrefix("/") || path.contains("://") { return path }
+    guard let root = bridge?.config.appLocation else { return path }
+    return root.appendingPathComponent(path).path
   }
 }
