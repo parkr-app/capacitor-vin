@@ -12,7 +12,8 @@
     "dist/",
     "ios/Sources",
     "CapacitorVin.podspec",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "ios/Frameworks"
   ],
   "author": "Bileier AS <post@parkr.app>",
   "license": "MIT",
@@ -20,9 +21,21 @@
     "type": "git",
     "url": "git+https://github.com/parkr-app/capacitor-vin.git"
   },
-  "keywords": ["capacitor", "capacitor-plugin", "ionic", "vin", "vin-scanner", "vin-decoder", "barcode", "ocr", "offline"],
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "ionic",
+    "vin",
+    "vin-scanner",
+    "vin-decoder",
+    "barcode",
+    "ocr",
+    "offline"
+  ],
   "scripts": {
-    "build": "rimraf ./dist && tsc && rollup -c rollup.config.mjs"
+    "build": "rimraf ./dist && tsc && rollup -c rollup.config.mjs",
+    "prepublishOnly": "scripts/fetch-binaries.sh && npm run build",
+    "fetch-binaries": "scripts/fetch-binaries.sh"
   },
   "devDependencies": {
     "@capacitor/core": "^8.0.0",
@@ -34,8 +47,12 @@
     "@capacitor/core": ">=8.0.0"
   },
   "capacitor": {
-    "ios": { "src": "ios" },
-    "android": { "src": "android" }
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
   },
   "homepage": "https://vin.parkr.app"
 }

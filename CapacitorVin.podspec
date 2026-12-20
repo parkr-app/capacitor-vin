@@ -14,6 +14,6 @@ Pod::Spec.new do |s|
   s.frameworks = 'AVFoundation', 'UIKit'
   s.ios.deployment_target = '15.1'
   s.dependency 'Capacitor'
-  s.dependency 'VinKit'
+  s.vendored_frameworks = 'ios/Frameworks/VinKit.xcframework'
   s.swift_version = '5.9'
 end
