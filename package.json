@@ -15,6 +15,7 @@
     "THIRD_PARTY_NOTICES.md",
     "ios/Frameworks",
     "Package.swift",
+    "db",
     "SDK-LICENSE.md"
   ],
   "author": "Bileier AS <post@parkr.app>",

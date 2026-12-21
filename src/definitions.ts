@@ -30,6 +30,35 @@ export interface VinInfo {
   checkDigit: string;
   checksumValid: boolean;
   checksumRequired: boolean;
+  details?: VinDetails;
+}
+
+export interface VinDetails {
+  modelYear: number;
+  model?: string;
+  series?: string;
+  trim?: string;
+  bodyClass?: string;
+  doors?: number;
+  driveType?: string;
+  transmission?: string;
+  fuelType?: string;
+  secondaryFuelType?: string;
+  electrification?: string;
+  engineModel?: string;
+  engineManufacturer?: string;
+  engineConfiguration?: string;
+  cylinders?: number;
+  displacementLiters?: number;
+  horsepower?: number;
+  turbo?: boolean;
+  batteryType?: string;
+  batteryKwh?: number;
+  grossWeight?: string;
+  plantCity?: string;
+  plantState?: string;
+  plantCountry?: string;
+  plantCompany?: string;
 }
 
 export interface VinResult extends Partial<FrameInfo> {

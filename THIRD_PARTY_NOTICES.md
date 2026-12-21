@@ -2,6 +2,10 @@
 
 VinKit bundles or uses the following third-party components. They are licensed by their own authors under the terms below.
 
+## Vehicle database: `vin-db.bin`
+
+- Built by `core/scripts/build-db.py` from NHTSA vPIC, as packaged in the `vpic.lite.db` of [@cardog/corgi](https://github.com/cardog-ai/corgi). Same terms as the vPIC data in `wmi.json` below.
+
 ## WMI table: `wmi.json`
 
 - Built by `core/scripts/build-wmi.py` from:

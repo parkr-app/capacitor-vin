@@ -8,8 +8,8 @@ This agreement ("Agreement") is between **Bileier AS**, organization number 932 
 
 - **SDK**: the VinKit binary frameworks for iOS and Android (the "Core"), including the bundled resources, such as the manufacturer code table, and documentation, and every update Bileier makes available. The framework wrappers published under the MIT license (such as `react-native-vin`) are not part of the SDK; they are covered by their own MIT license.
 - **Application**: one mobile application identified by one iOS bundle identifier and/or one Android application ID.
-- **Basic Features**: live camera scanning of VIN text and barcodes with the default overlay, VIN results (`onVin`), offline VIN validation and decoding, camera permission helpers and the developer tools (`showFps`, `mockImage`).
-- **Pro Features**: every other feature of the SDK, including reading VINs from image files, zoom, torch, overlay styling, scan regions, hiding the overlay or the region dimming, and a custom `throttle`.
+- **Basic Features**: live camera scanning of VIN text and barcodes with the default overlay, VIN results (`onVin`), offline VIN validation and basic decoding, camera permission helpers and the developer tools (`showFps`, `mockImage`).
+- **Pro Features**: every other feature of the SDK, including reading VINs from image files, decoding with the offline vehicle database, zoom, torch, overlay styling, scan regions, hiding the overlay or the region dimming, and a custom `throttle`.
 - **Development Build**: a debug build, a simulator or emulator build, a TestFlight build, an ad-hoc build, or another build that is not distributed through a public app store or enterprise distribution.
 - **License Key**: a key issued by Bileier for one or more Applications.
 - **Updates Period**: the period stated in your License Key (`updatesUntil`), normally one year from purchase.

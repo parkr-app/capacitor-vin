@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "ios": "vite build && cap sync ios && cap run ios",
-    "android": "vite build && cap sync android && cap run android"
+    "build": "cp ../db/vin-db.bin public/ && vite build",
+    "ios": "npm run build && cap sync ios && cap run ios",
+    "android": "npm run build && cap sync android && cap run android"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",

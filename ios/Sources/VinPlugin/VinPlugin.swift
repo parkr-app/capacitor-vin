@@ -25,6 +25,9 @@ public class VinPlugin: CAPPlugin, CAPBridgedPlugin {
 
   override public func load() {
     Vin.framework = "capacitor"
+    if let database = Bundle.main.url(forResource: "vin-db", withExtension: "bin", subdirectory: "public") {
+      Vin.useDatabase(at: database)
+    }
   }
 
   @objc func isValid(_ call: CAPPluginCall) {

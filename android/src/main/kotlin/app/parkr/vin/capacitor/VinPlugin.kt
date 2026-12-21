@@ -34,6 +34,7 @@ class VinPlugin : Plugin() {
   override fun load() {
     Vin.framework = "capacitor"
     Vin.init(context)
+    Vin.useDatabaseAsset("public/vin-db.bin")
   }
 
   @PluginMethod

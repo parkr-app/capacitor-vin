@@ -70,6 +70,9 @@ function showResult(result) {
     ['Country', info.country],
     ['Region', info.region],
     ['Vehicle type', info.vehicleType],
+    ['Model', info.details?.model],
+    ['Trim', info.details?.trim],
+    ['Body', info.details?.bodyClass],
     ['Model year', info.modelYears.join(' or ')],
     ['Check digit', `${info.checkDigit} ${info.checksumValid ? 'valid' : 'not valid'}`],
   ]
