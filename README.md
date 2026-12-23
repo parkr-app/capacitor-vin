@@ -18,7 +18,7 @@ const { info } = await Vin.decode({ vin: 'WVWZZZ1KZ8W123456' });
 
 | Method | What |
 | --- | --- |
-| `startCamera`, `updateCamera`, `stopCamera` | Camera behind the web view. Options: `frame`, `isActive`, `torch`, `zoom`, `throttle` (minimum milliseconds between scanned frames, 100 by default), `showOverlay`, `overlayStyle` (colours as `#RRGGBB` or `#RRGGBBAA`, widths, font size), `region` (scan only inside `{ x, y, width, height }`, fractions of the view) and `showRegion` (dim outside it), `showFps`, `mockImage` (a file path or a path in the web assets, scanned instead of the camera, for simulators), `scansBarcodes`, `scansText`. Emits `vin` once per confirmed VIN, and `error` |
+| `startCamera`, `updateCamera`, `stopCamera` | Camera behind the web view. Options: `frame`, `isActive`, `torch`, `zoom`, `throttle` (minimum milliseconds between scanned frames, 0 by default: as fast as the device allows), `showOverlay`, `overlayStyle` (colours as `#RRGGBB` or `#RRGGBBAA`, widths, font size), `region` (scan only inside `{ x, y, width, height }`, fractions of the view) and `showRegion` (dim outside it), `showFps`, `mockImage` (a file path or a path in the web assets, scanned instead of the camera, for simulators), `scansBarcodes`, `scansText`. Emits `vin` once per confirmed VIN, and `error` |
 | `scanImage({ path })` | VINs in a photo (PRO) |
 | `decode({ vin })` | Offline decoding: region, country, make, manufacturer, vehicle type, model years, plant, serial, check digit |
 | `isValid({ vin })` | 17 valid characters, with a valid check digit where one is required |
